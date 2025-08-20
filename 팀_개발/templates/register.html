@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JUNG/E Community</title>
+    <link rel="stylesheet" href="../static/css/register.css" />
+  </head>
+
+  <body>
+    <img src="/static/jungleLogo.png" class="jungleLogo" alt="정글 로고" />
+    <div
+      class="card"
+      role="dialog"
+      aria-labelledby="loginTitle"
+      aria-modal="true"
+    >
+      <h1 id="loginTitle">회원가입</h1>
+
+      <form
+        class="loginContainer"
+        action="/api/signup"
+        method="post"
+        autocomplete="on"
+      >
+        <div class="login-row">
+          <div class="inputs">
+            <input
+              class="input"
+              type="text"
+              id="userId"
+              name="userId"
+              placeholder="아이디를 입력하세요"
+              required
+            />
+            <input
+              class="input"
+              type="password"
+              id="userPw"
+              name="userPw"
+              placeholder="비밀번호를 입력하세요"
+              required
+            />
+            <input
+              class="input"
+              type="text"
+              id="userName"
+              name="userName"
+              placeholder="이름을 입력하세요"
+              required
+            />
+            <input
+              class="input"
+              type="text"
+              id="userClass"
+              name="userClass"
+              placeholder="반을 입력하세요 (EX: 403)"
+              required
+            />
+          </div>
+        </div>
+        <button class="btn" type="submit">회원가입</button>
+      </form>
+    </div>
+  </body>
+</html>

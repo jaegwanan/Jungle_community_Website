@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>마이페이지</title>
+    <!-- Bootstrap 4.6 (matches your earlier pages) -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
+      integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="../static/css/mypage.css" />
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg jungle-navbar">
+      <div class="nav-inner">
+        <a class="navbar-brand" href="/main">Jung/eTime</a>
+        <div class="ml-auto d-flex">
+          <button id="btnLogout" class="btn btn-danger">로그아웃</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container container-narrow py-4">
+      <div id="messageArea"></div>
+
+      <!-- Profile / Name change -->
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="d-flex align-items-center mb-3">
+            <div class="avatar mr-3" id="avatar">U</div>
+            <div>
+              <h5 class="mb-0" id="displayName">사용자</h5>
+              <small class="text-muted" id="emailText"></small>
+            </div>
+          </div>
+
+          <form id="nameForm" class="mt-2">
+            <div class="form-group">
+              <label for="nameInput">이름 / 닉네임 변경</label>
+              <input
+                type="text"
+                id="nameInput"
+                class="form-control"
+                placeholder="새 이름을 입력하세요"
+                required
+                maxlength="30"
+              />
+              <small class="form-text text-muted"
+                >최대 30자. 저장 후 상단에 즉시 반영됩니다.</small
+              >
+            </div>
+            <button class="btn btn-primary" type="submit">이름 변경</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Password change -->
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title">비밀번호 변경</h5>
+          <form id="pwForm">
+            <div class="form-group">
+              <label for="currentPw">현재 비밀번호</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  id="currentPw"
+                  class="form-control"
+                  placeholder="현재 비밀번호"
+                  required
+                />
+                <div class="input-group-append">
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    data-toggle="password"
+                    data-target="#currentPw"
+                  >
+                    표시
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="newPw">새 비밀번호 (8자 이상)</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  id="newPw"
+                  class="form-control"
+                  placeholder="새 비밀번호"
+                  minlength="8"
+                  required
+                />
+                <div class="input-group-append">
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    data-toggle="password"
+                    data-target="#newPw"
+                  >
+                    표시
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="newPw2">새 비밀번호 확인</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  id="newPw2"
+                  class="form-control"
+                  placeholder="새 비밀번호 확인"
+                  minlength="8"
+                  required
+                />
+                <div class="input-group-append">
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    data-toggle="password"
+                    data-target="#newPw2"
+                  >
+                    표시
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">비밀번호 변경</button>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- jQuery + Bootstrap Bundle -->
+    <script
+      src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
+      integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct"
+      crossorigin="anonymous"
+    ></script>
+
+    <script>
+      // ======= 설정(백엔드 엔드포인트) =======
+      // 필요에 맞게 경로만 바꿔 쓰세요.
+      const API_ME = "/api/me"; // GET: 내 정보
+      const API_LOGOUT = "/api/logout"; // POST: 로그아웃
+      const API_NAME_UPDATE = "/api/me/name"; // PUT: { name }
+      const API_PW_UPDATE = "/api/me/password"; // PUT: { current_password, new_password }
+
+      // ======= 유틸 =======
+      function showMessage(text, type = "success") {
+        const el = document.createElement("div");
+        el.className = `alert alert-${type}`;
+        el.textContent = text;
+        document.getElementById("messageArea").innerHTML = "";
+        document.getElementById("messageArea").appendChild(el);
+        // 4초 뒤 자동 숨김
+        setTimeout(() => el.remove(), 4000);
+      }
+
+      async function fetchJSON(url, options = {}) {
+        const res = await fetch(url, {
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          ...options,
+        });
+        if (res.status === 401) {
+          // 비로그인 시 로그인 페이지로
+          location.href = "/login";
+          return;
+        }
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (e) {}
+        if (!res.ok) {
+          const msg =
+            (data && (data.message || data.error)) ||
+            "요청 처리 중 오류가 발생했습니다.";
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      function setBusy(btn, busy) {
+        btn.disabled = busy;
+        btn.dataset.originalText = btn.dataset.originalText || btn.textContent;
+        btn.textContent = busy ? "처리 중..." : btn.dataset.originalText;
+      }
+
+      // ======= 초기 로드: 사용자 정보 불러오기 =======
+      (async function init() {
+        try {
+          const me = await fetchJSON(API_ME, { method: "GET" });
+          if (!me) return;
+          // 예상 응답 예시: { name: "홍길동", email: "user@example.com" }
+          document.getElementById("displayName").textContent =
+            me.name || "사용자";
+          document.getElementById("nameInput").value = me.name || "";
+          document.getElementById("emailText").textContent = me.email || "";
+          // 아바타 이니셜
+          const initial = (me.name || me.email || "U").trim()[0] || "U";
+          document.getElementById("avatar").textContent = initial.toUpperCase();
+        } catch (e) {
+          showMessage(e.message, "danger");
+        }
+      })();
+
+      // ======= 로그아웃 =======
+      document
+        .getElementById("btnLogout")
+        .addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          try {
+            setBusy(btn, true);
+            await fetchJSON(API_LOGOUT, {
+              method: "POST",
+              body: JSON.stringify({}),
+            });
+            // 로그아웃 후 로그인 페이지로 이동
+            location.href = "/login";
+          } catch (e) {
+            showMessage(e.message, "danger");
+          } finally {
+            setBusy(btn, false);
+          }
+        });
+
+      // ======= 이름 변경 =======
+      document
+        .getElementById("nameForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn =
+            e.submitter || e.target.querySelector("button[type=submit]");
+          const name = document.getElementById("nameInput").value.trim();
+          if (!name) return showMessage("이름을 입력하세요.", "warning");
+
+          try {
+            setBusy(btn, true);
+            await fetchJSON(API_NAME_UPDATE, {
+              method: "PUT",
+              body: JSON.stringify({ name }),
+            });
+            document.getElementById("displayName").textContent = name;
+            document.getElementById("avatar").textContent =
+              name[0].toUpperCase();
+            showMessage("이름이 변경되었습니다.");
+          } catch (e) {
+            showMessage(e.message, "danger");
+          } finally {
+            setBusy(btn, false);
+          }
+        });
+
+      // ======= 비밀번호 표시 토글 =======
+      document.querySelectorAll("[data-toggle='password']").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const target = document.querySelector(e.currentTarget.dataset.target);
+          if (!target) return;
+          target.type = target.type === "password" ? "text" : "password";
+          e.currentTarget.textContent =
+            target.type === "password" ? "표시" : "숨기기";
+        });
+      });
+
+      // ======= 비밀번호 변경 =======
+      document
+        .getElementById("pwForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn =
+            e.submitter || e.target.querySelector("button[type=submit]");
+
+          const current_password = document.getElementById("currentPw").value;
+          const new_password = document.getElementById("newPw").value;
+          const new_password2 = document.getElementById("newPw2").value;
+
+          if (new_password.length < 8) {
+            return showMessage(
+              "새 비밀번호는 8자 이상이어야 합니다.",
+              "warning"
+            );
+          }
+          if (new_password !== new_password2) {
+            return showMessage(
+              "새 비밀번호가 서로 일치하지 않습니다.",
+              "warning"
+            );
+          }
+
+          try {
+            setBusy(btn, true);
+            await fetchJSON(API_PW_UPDATE, {
+              method: "PUT",
+              body: JSON.stringify({ current_password, new_password }),
+            });
+            // 입력값 초기화
+            document.getElementById("currentPw").value = "";
+            document.getElementById("newPw").value = "";
+            document.getElementById("newPw2").value = "";
+            showMessage("비밀번호가 변경되었습니다.");
+          } catch (e) {
+            showMessage(e.message, "danger");
+          } finally {
+            setBusy(btn, false);
+          }
+        });
+    </script>
+  </body>
+</html>

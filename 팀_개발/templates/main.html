@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>정글커뮤니티 - 메인</title>
+    <link rel="stylesheet" href="../static/css/main.css" />
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <div class="brand">Jung/eTime</div>
+      </div>
+    </header>
+
+    <!-- 툴바 -->
+    <nav class="toolbar" aria-label="메인 내비게이션">
+      <ul>
+        <li><a class="tool" href="/main/daily">일상공유</a></li>
+        <li><a class="tool" href="/main/study">학습공유</a></li>
+        <li><a class="tool" href="/main/qna">Q&amp;A</a></li>
+        <li><a class="tool" href="/main/meal">오늘의밥</a></li>
+        <li><a class="tool" href="/main/mypage">마이페이지</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <!-- 최신글 5개: API 연동 렌더 영역 -->
+      <section class="section" aria-labelledby="sec-daily">
+        <div class="section-header">
+          <h2 id="sec-daily" class="section-title">일상공유 · 최신글</h2>
+          <a class="more" href="/main/daily">더보기</a>
+        </div>
+        <div class="cards" id="daily-list"></div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-study">
+        <div class="section-header">
+          <h2 id="sec-study" class="section-title">학습공유 · 최신글</h2>
+          <a class="more" href="/main/study">더보기</a>
+        </div>
+        <div class="cards" id="study-list"></div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-qa">
+        <div class="section-header">
+          <h2 id="sec-qa" class="section-title">Q&amp;A · 최신글</h2>
+          <a class="more" href="/main/qna">더보기</a>
+        </div>
+        <div class="cards" id="qa-list"></div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-meal">
+        <div class="section-header">
+          <h2 id="sec-meal" class="section-title">오늘의밥 · 최신글</h2>
+          <a class="more" href="/main/meal">더보기</a>
+        </div>
+        <div class="cards" id="meal-list"></div>
+      </section>
+    </main>
+
+    <footer>© 2025 JUNGLE Community</footer>
+
+    <script>
+      // ===== Utils =====
+      const API_LIST = "/api/posts";
+      const placeholderThumb =
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='450'><rect width='100%' height='100%' fill='%23f3f4f6'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2399a' font-family='sans-serif' font-size='20'>No Image</text></svg>`
+        );
+
+      function esc(s = "") {
+        return String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      }
+      function fmtDate(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (!isFinite(d)) return "";
+        const z = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+      }
+      function renderCards(listEl, items) {
+        if (!items || items.length === 0) {
+          listEl.innerHTML = `<div class="empty">아직 글이 없습니다.</div>`;
+          return;
+        }
+        listEl.innerHTML = items
+          .map((item) => {
+            const img =
+              item.images && item.images[0]
+                ? esc(item.images[0])
+                : placeholderThumb;
+            const tags = (item.tags || [])
+              .slice(0, 3)
+              .map((t) => `<span class="tag">#${esc(t)}</span>`)
+              .join("");
+            const title = esc(item.title || "");
+            const desc = esc(item.content || "").slice(0, 120);
+            const like = item.likeCount ?? 0;
+            const date = fmtDate(item.createdAt);
+            // 상세 페이지가 아직 없으면 링크는 생략. 필요 시 /post/{id}로 변경
+            return `
+            <a class="post-link" href="/post/${item.postId}">
+            <article class="card">
+              <div class="thumb" style="background-image:url('${img}')" href="javascript:void(0)"></div>
+              <div class="content">
+                <h3 class="title">${title}</h3>
+                <p class="desc">${desc}</p>
+                <div class="meta">
+                  <div class="tags">${tags}</div>
+                  <div class="like">
+                    <span class = "heart">♥</span> ${like}${
+              date ? ` · ${date}` : ""
+            }</div>
+                </div>
+              </div>
+            </article>
+            </a>`;
+          })
+          .join("");
+      }
+      async function loadCategory(category, targetId) {
+        const el = document.getElementById(targetId);
+        try {
+          const url = `${API_LIST}?category=${encodeURIComponent(
+            category
+          )}&limit=4&sort=createdAt_desc`;
+          const res = await fetch(url, { credentials: "include" });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok)
+            throw new Error(data.error || "목록을 불러오지 못했습니다.");
+          renderCards(el, data.items || []);
+        } catch (e) {
+          el.innerHTML = `<div class="empty">불러오기 실패: ${esc(
+            e.message
+          )}</div>`;
+        }
+      }
+      // 초기 로드
+      function refreshAll() {
+        loadCategory("daily", "daily-list");
+        loadCategory("study", "study-list");
+        loadCategory("qna", "qa-list");
+        loadCategory("meal", "meal-list");
+      }
+      window.addEventListener("pageshow", (e) => {
+        const nav = performance.getEntriesByType("navigation")[0];
+        const isBFCache = e.persisted || nav?.type === "back_forward";
+        if (isBFCache) refreshAll();
+      });
+
+      refreshAll();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,405 @@
+/* ===== 공통 변수 / 기본 색상 ===== */
+:root {
+  --brand: #00b894; /* Jung/eTime 초록 */
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --text: #111;
+  --muted: #666;
+  --shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ===== 상단 바: upload_post와 동일하게 ===== */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--brand); /* 초록 */
+  border-bottom: 1px solid #eee;
+  backdrop-filter: saturate(180%) blur(8px);
+  padding: 0; /* 내부 컨테이너에서 패딩 처리 */
+}
+.topbar {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand {
+  font-family: "Montserrat", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: 2px;
+  font-size: 26px;
+  color: #fff; /* 흰색 로고 */
+  text-decoration: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.brand .slash {
+  opacity: 0.9;
+  padding: 0 2px;
+}
+.logout {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  padding: 6px 12px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  background: rgba(255, 255, 255, 0.06);
+}
+.logout:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ===== 툴바: post_board와 동일한 톤으로 ===== */
+.toolbar {
+  background: #dfe6e9;
+  padding: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.toolbar a {
+  background: #fff;
+  border: 1px solid #e4e8ec;
+  border-radius: 8px;
+  padding: 8px 12px;
+  text-decoration: none;
+  font-weight: 700;
+  color: #2d3436;
+  box-shadow: var(--shadow);
+}
+.toolbar a:hover {
+  filter: brightness(0.97);
+}
+
+/* ===== 레이아웃 ===== */
+.container {
+  max-width: 960px;
+  margin: 20px auto;
+  padding: 0 16px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.btn {
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+.btn:hover {
+  filter: brightness(0.98);
+}
+
+/* ===== 카드 / 메타 / 태그 ===== */
+.post {
+  background: var(--card);
+  border: 1px solid #eef1f4;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.meta {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tag {
+  background: #ecfff6;
+  border: 1px solid #c7ffe6;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.back-link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+.back-link:hover {
+  text-decoration: underline;
+}
+
+/* ===== 상세 본문 ===== */
+.post-view h3 {
+  font-size: 22px;
+  margin: 0 0 6px;
+  word-break: break-word;
+}
+.divider {
+  border-top: 1px solid #eef1f4;
+  margin: 12px 0;
+}
+.content img {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  display: block;
+  margin: 8px 0 12px;
+}
+
+/* 좋아요 */
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.like {
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.like[aria-pressed="true"] {
+  /* 눌렀을 때 빨간색 */
+  color: rgb(255, 128, 128);
+}
+/* ===== 댓글 ===== */
+.comments h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.comment {
+  background: #fff;
+  border: 1px solid #eef1f4;
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: var(--shadow);
+  margin-bottom: 10px;
+}
+.comment-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.comment-form textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  resize: vertical;
+  background: #fff;
+}
+.comment-form .btn {
+  margin-top: 8px;
+}
+
+/* 접근성 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* ====== 상세 화면 재배치: 이미지↑, 본문↓, 메타(작성자/날짜) 가장 아래 ====== */
+.post-view {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 기본 순서: 제목(기본) → 내용 → 메타 → 구분선 → 액션 */
+.post-view .content {
+  order: 2;
+}
+.post-view .meta {
+  order: 3;
+}
+.post-view .divider:last-of-type {
+  order: 4;
+}
+.post-view .actions {
+  order: 5;
+}
+
+/* 첫 번째 구분선은 숨겨서 지저분한 이중 라인 제거 */
+.post-view .divider:first-of-type {
+  display: none;
+}
+
+/* 본문 안에서 이미지를 글보다 위로 강제(런타임에 <p>가 먼저 들어와도 이미지가 위로 감) */
+.content {
+  display: flex;
+  flex-direction: column;
+}
+.content img {
+  order: -1;
+}
+
+/* 작성자와 이름을 서로 '가깝게' 붙이기 */
+.post-view .meta > div:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px; /* 필요시 2px로 더 붙이기 */
+  white-space: nowrap;
+}
+
+/* 메타 영역: 작성자는 왼쪽, 날짜는 오른쪽 */
+.post-view .meta {
+  display: flex;
+  justify-content: space-between; /* 좌우로 분리 */
+  align-items: center;
+  margin-bottom: 12px; /* 아래쪽 여백 (actions와 떨어지게) */
+}
+
+/* 작성자 이름과 날짜를 서로 분리 */
+.post-view .meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px; /* 작성자와 strong 간격 */
+}
+.post-view .meta time {
+  margin-left: auto; /* 날짜를 오른쪽 끝으로 */
+  font-size: 0.9rem;
+  color: var(--muted, #666);
+}
+
+/* actions 영역 위에 간격 */
+.actions {
+  margin-top: 16px; /* 메타/본문과의 위쪽 여백 */
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* edit 버튼이 '스페이서' 역할을 해서 오른쪽으로 보내줌 */
+#editBtn {
+  margin-left: auto; /* ← like는 왼쪽, edit/delete는 오른쪽 */
+}
+
+/* 좋아요 버튼과 동일 톤(흰 배경, 라운드, 살짝 그림자 느낌) */
+#editBtn,
+#delBtn {
+  display: none; /* 기본 숨김, JS에서 작성자에게만 표시 */
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 0.05s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* 공통 호버 효과 */
+#editBtn:hover,
+#delBtn:hover {
+  filter: brightness(0.98);
+  transform: translateY(-1px);
+}
+
+/* ‘수정’은 브랜드 기운만 살짝 */
+#editBtn {
+  border-color: rgba(0, 184, 148, 0.35); /* brand 테두리 은은하게 */
+}
+#editBtn:hover {
+  box-shadow: var(--shadow);
+}
+
+/* ‘삭제’는 은은한 레드 톤 */
+#delBtn {
+  border-color: rgba(255, 107, 107, 0.35);
+}
+#delBtn:hover {
+  background: #fff5f5; /* 아주 옅은 레드 배경 */
+  box-shadow: var(--shadow);
+}
+
+/* 모바일에서 버튼 줄바꿈되면 오른쪽 버튼들이 맨 아래에 보이도록 */
+@media (max-width: 520px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+  #editBtn {
+    order: 2;
+  } /* like(왼쪽) → edit/delete(오른쪽·아래) 순서 */
+  #delBtn {
+    order: 3;
+  }
+}
+
+.comment {
+  position: relative;
+}
+
+/* 날짜 옆에 겹치지 않게 우측 여백 확보 */
+.comment .comment-meta {
+  padding-right: 90px;
+}
+
+.comment .c-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin-left: 0;
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* 크기 살짝 줄이기 */
+.comment .c-edit,
+.comment .c-del {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}

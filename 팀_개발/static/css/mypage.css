@@ -1,0 +1,49 @@
+/* 상단 네비게이션 jungletime 전용 */
+.jungle-navbar {
+  background-color: #00b894; /* 동일한 초록색 */
+  border-bottom: 1px solid #eee;
+}
+.jungle-navbar .nav-inner {
+  width: 100%;
+  padding: 0 16px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.jungle-navbar .navbar-brand {
+  color: #ffffff !important; /* 흰색 글씨 */
+  font-family: "Montserrat", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.jungle-navbar .navbar-brand:hover {
+  color: #f1f1f1 !important;
+}
+
+body {
+  background: #f7f8fa;
+}
+.container-narrow {
+  max-width: 840px;
+}
+.card + .card {
+  margin-top: 1rem;
+}
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e9ecef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: #6c757d;
+}
+.cursor-pointer {
+  cursor: pointer;
+}

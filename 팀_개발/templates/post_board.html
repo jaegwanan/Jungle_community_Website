@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jung/eTime · 목록</title>
+    <link rel="stylesheet" href="../static/css/post_board.css" />
+  </head>
+  <body>
+    {% set _cat = (category or 'daily') %} {% set _label_map =
+    {'daily':'일상공유','study':'학습공유','qna':'Q&A','meal':'오늘의밥'} %}
+    <header>Jung/eTime · {{ _label_map.get(_cat, '일상공유') }}</header>
+
+    <nav class="toolbar" aria-label="메인 내비게이션">
+      <a href="/main">← 메인으로</a>
+      <a href="/main/daily">일상공유</a>
+      <a href="/main/study">학습공유</a>
+      <a href="/main/qna">Q&amp;A</a>
+      <a href="/main/meal">오늘의밥</a>
+      <a href="/main/mypage">마이페이지</a>
+    </nav>
+
+    <div class="container">
+      <div class="row">
+        <h2 class="title">{{ _label_map.get(_cat, '일상공유') }} 최신글</h2>
+        <a class="write-btn" href="/{{ _cat }}/new">+ 글쓰기</a>
+      </div>
+
+      <div class="controls">
+        <input id="q" type="text" placeholder="제목/내용 검색 (Enter)" />
+        <select id="sort">
+          <option value="createdAt_desc">최신순</option>
+          <option value="createdAt_asc">오래된순</option>
+          <option value="likeCount_desc">좋아요순</option>
+        </select>
+        <button class="btn" id="apply">적용</button>
+        <button class="btn" id="clear">초기화</button>
+      </div>
+
+      <div id="postList"></div>
+      <div id="empty" class="empty" style="display: none">
+        아직 게시글이 없습니다. 첫 글을 남겨보세요! 😊
+      </div>
+      <div class="more-wrap">
+        <button class="btn" id="loadMore" style="display: none">더 보기</button>
+      </div>
+    </div>
+
+    <script>
+      const CATEGORY = "{{ _cat }}"; // ← 동적 카테고리
+
+      let page = 0;
+      const pageSize = 20;
+      let lastQuery = { q: "", sort: "createdAt_desc" };
+
+      const listEl = document.getElementById("postList");
+      const emptyEl = document.getElementById("empty");
+      const moreBtn = document.getElementById("loadMore");
+
+      function esc(s = "") {
+        return s.replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[m])
+        );
+      }
+
+      function render(items, append = false) {
+        if (!append) listEl.innerHTML = "";
+        if (!items || items.length === 0) {
+          if (!append) emptyEl.style.display = "block";
+          moreBtn.style.display = "none";
+          return;
+        }
+        emptyEl.style.display = "none";
+        const frag = document.createDocumentFragment();
+        for (const p of items) {
+          const div = document.createElement("div");
+          div.className = "post";
+          const tags = (p.tags || [])
+            .map((t) => `<span class="tag">#${esc(String(t))}</span>`)
+            .join(" ");
+          const like = typeof p.likeCount === "number" ? p.likeCount : 0;
+          const author = esc(p.authorName || p.authorUserId || "익명");
+          const created = p.createdAt
+            ? new Date(p.createdAt).toLocaleString()
+            : "";
+          div.innerHTML = `
+          <a class="post-link" href="/post/${p.postId}">
+            <h3>${esc(p.title || "")}</h3>
+            <p>${esc((p.content || "").slice(0, 300))}</p>
+            <div class="meta">
+              <div class="tags">${tags}</div>
+              <div>${author} · ${created} · ♥ ${like}</div>
+            </div>
+            </a>`;
+          frag.appendChild(div);
+        }
+        listEl.appendChild(frag);
+      }
+
+      async function load(opts = {}, append = false) {
+        const q = (opts.q ?? lastQuery.q).trim();
+        const sort = opts.sort ?? lastQuery.sort;
+        const skip = append ? page * pageSize : 0;
+
+        const params = new URLSearchParams();
+        params.set("category", CATEGORY); // ← 여기!
+        params.set("limit", String(pageSize));
+        params.set("sort", sort);
+        if (q) params.set("q", q);
+        if (skip) params.set("skip", String(skip));
+
+        const res = await fetch(`/api/posts?${params.toString()}`, {
+          credentials: "include",
+        });
+        const data = await res.json().catch(() => ({ ok: false }));
+        if (!res.ok || data.ok === false) {
+          alert(data.error || "목록을 불러오지 못했습니다.");
+          return { items: [] };
+        }
+        const items = data.items || [];
+        render(items, append);
+        moreBtn.style.display =
+          items.length === pageSize ? "inline-block" : "none";
+        lastQuery = { q, sort };
+        if (append) page += 1;
+        else page = 1;
+        return { items };
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        load();
+        document.getElementById("apply").onclick = () =>
+          load(
+            {
+              q: document.getElementById("q").value,
+              sort: document.getElementById("sort").value,
+            },
+            false
+          );
+        document.getElementById("clear").onclick = () => {
+          document.getElementById("q").value = "";
+          document.getElementById("sort").value = "createdAt_desc";
+          load({ q: "", sort: "createdAt_desc" }, false);
+        };
+        moreBtn.onclick = () => load({}, true);
+        document.getElementById("q").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            document.getElementById("apply").click();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

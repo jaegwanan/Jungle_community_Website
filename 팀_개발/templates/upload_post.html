@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jung/eTime - 글쓰기(공용)</title>
+    <link rel="stylesheet" href="../static/css/upload_post.css" />
+  </head>
+  <body>
+    {% set _cat = (category or 'daily') %} {% set _label_map =
+    {'daily':'일상공유','study':'학습공유','qna':'Q&A','meal':'오늘의밥'} %}
+    <header>
+      <div class="header-inner">
+        <a class="back" href="/main/{{ _cat }}">←</a>
+        <div class="brand">Jung/eTime</div>
+        <div style="width: 72px"></div>
+      </div>
+    </header>
+
+    <main>
+      <div class="card">
+        <h1>{{ _label_map.get(_cat, '일상공유') }} · 글쓰기</h1>
+        <form id="postForm" novalidate>
+          <input type="hidden" id="category" value="{{ _cat }}" />
+
+          <div class="row">
+            <label for="title">제목 <span class="req">*</span></label>
+            <input
+              type="text"
+              id="title"
+              placeholder="예) 오늘은 카페에서 공부했어요"
+              maxlength="80"
+              required
+            />
+          </div>
+
+          <div class="row">
+            <label for="content">내용 <span class="req">*</span></label>
+            <textarea
+              id="content"
+              placeholder="무엇을 공유하고 싶나요? (최대 2000자 권장)"
+            ></textarea>
+          </div>
+
+          <div class="row">
+            <label for="images">이미지 URL (선택)</label>
+            <div class="actions">
+              <input type="text" id="imageInput" placeholder="https://..." />
+              <button type="button" class="btn btn-ghost" id="addImage">
+                + 추가
+              </button>
+              <button type="button" class="btn btn-ghost" id="clearImages">
+                모두 지우기
+              </button>
+            </div>
+            <div id="imagePreview" class="imgs" aria-live="polite"></div>
+            <div class="hint">
+              * 파일 업로드가 아니라 URL을 붙여 넣는 방식입니다.
+            </div>
+          </div>
+
+          <div class="row">
+            <label for="tags">태그 (쉼표로 구분, 선택)</label>
+            <input type="text" id="tags" placeholder="예) 일상, 카페, 산책" />
+            <div id="tagChips" class="chips"></div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">등록하기</button>
+            <a href="/main/{{ _cat }}" class="btn btn-ghost" role="button"
+              >취소</a
+            >
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      // ====== 수정 모드 판단 ======
+      const params = new URLSearchParams(location.search);
+      const isEdit = params.get("edit") === "1";
+      const editId = params.get("postId");
+
+      // ====== 폼 요소 ======
+      const form = document.getElementById("postForm");
+      const titleEl = document.getElementById("title");
+      const contentEl = document.getElementById("content");
+      const category = (
+        document.getElementById("category").value || "daily"
+      ).trim();
+
+      // ====== 이미지 UI ======
+      let images = []; // <-- 교체: const -> let
+      const imgInput = document.getElementById("imageInput");
+      const addImageBtn = document.getElementById("addImage");
+      const clearImagesBtn = document.getElementById("clearImages");
+      const preview = document.getElementById("imagePreview");
+
+      function renderImages() {
+        preview.innerHTML = "";
+        images.forEach((url, idx) => {
+          const div = document.createElement("div");
+          div.className = "thumb";
+          div.style.backgroundImage = `url("${url}")`;
+          div.title = url;
+          div.onclick = () => {
+            if (confirm("이 이미지를 목록에서 제거할까요?")) {
+              images.splice(idx, 1);
+              renderImages();
+            }
+          };
+          preview.appendChild(div);
+        });
+      }
+
+      addImageBtn.onclick = () => {
+        const url = (imgInput.value || "").trim();
+        if (!url) return;
+        images.push(url);
+        imgInput.value = "";
+        renderImages();
+      };
+      clearImagesBtn.onclick = () => {
+        images.length = 0;
+        renderImages();
+      };
+
+      // ====== 태그 UI ======
+      const tagsInput = document.getElementById("tags");
+      const chips = document.getElementById("tagChips");
+      function renderChips() {
+        const tags = tagsInput.value
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 10);
+        chips.innerHTML = "";
+        tags.forEach((t, i) => {
+          const span = document.createElement("span");
+          span.className = "chip";
+          span.textContent = "#" + t;
+          span.title = "클릭하여 제거";
+          span.onclick = () => {
+            const arr = tagsInput.value
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            arr.splice(i, 1);
+            tagsInput.value = arr.join(", ");
+            renderChips();
+          };
+          chips.appendChild(span);
+        });
+      }
+      tagsInput.addEventListener("input", renderChips);
+
+      // ====== 수정 모드면 기존 글 불러와서 채우기 ======
+      async function loadForEdit() {
+        if (!isEdit || !editId) return;
+        try {
+          const res = await fetch(`/api/posts/${editId}`);
+          const data = await res.json();
+          if (!data.ok) {
+            alert(data.error || "게시글을 불러올 수 없습니다.");
+            return;
+          }
+          const p = data.item;
+
+          // 폼 채우기
+          titleEl.value = p.title || "";
+          contentEl.value = p.content || "";
+
+          images = Array.isArray(p.images) ? p.images.slice(0, 10) : [];
+          renderImages();
+
+          tagsInput.value = (p.tags || []).join(", ");
+          renderChips();
+
+          // UI: (수정) 표기 및 버튼 라벨 변경
+          const h1 = document.querySelector("h1");
+          if (h1 && !h1.textContent.includes("수정"))
+            h1.textContent += " (수정)";
+          const submitBtn = form.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.textContent = "수정 완료";
+        } catch (e) {
+          console.error(e);
+          alert("게시글 불러오기 중 오류가 발생했습니다.");
+        }
+      }
+
+      // ====== 제출 핸들러 (POST vs PUT) ======
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const title = (titleEl.value || "").trim();
+        const content = (contentEl.value || "").trim();
+        const tags = (tagsInput.value || "")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 10);
+
+        if (!title || !content) {
+          alert("제목과 내용을 입력해주세요.");
+          return;
+        }
+
+        const payload = {
+          // 신규 생성 시에만 category 사용, 수정(PUT)에서는 서버가 무시해도 됨
+          ...(isEdit ? {} : { category }),
+          title,
+          content,
+          images: images.slice(0, 10),
+          tags,
+        };
+
+        try {
+          let res, data;
+          if (isEdit && editId) {
+            // 수정: PUT
+            res = await fetch(`/api/posts/${editId}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              credentials: "include",
+            });
+            data = await res.json().catch(() => ({}));
+            if (!res.ok || data.ok === false) {
+              alert(data.error || "게시글 수정 중 오류가 발생했습니다.");
+              return;
+            }
+            alert("수정되었습니다!");
+            location.href = `/post/${editId}`; // 수정 후 상세로 이동
+          } else {
+            // 신규: POST
+            res = await fetch("/api/posts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              credentials: "include",
+            });
+            data = await res.json().catch(() => ({}));
+            if (!res.ok || data.ok === false) {
+              alert(data.error || "게시글 저장 중 오류가 발생했습니다.");
+              return;
+            }
+            alert("등록되었습니다!");
+            // 작성 후: 기존처럼 카테고리 목록으로
+            location.href = `/main/${category}`;
+            // 만약 상세로 가고 싶다면 위 줄 대신 아래 사용:
+            // location.href = `/post/${data.item?.id || data.postId}`;
+          }
+        } catch (err) {
+          console.error(err);
+          alert("네트워크 오류가 발생했습니다.");
+        }
+      });
+
+      // 초기 렌더
+      renderChips();
+      loadForEdit();
+    </script>
+  </body>
+</html>

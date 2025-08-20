@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jung/eTime - 게시글</title>
+    <link rel="stylesheet" href="../static/css/post_board.css" />
+    <link rel="stylesheet" href="../static/css/post.css" />
+  </head>
+  <body>
+    <!-- 상단 Jung/eTime -->
+    <header role="banner">
+      <div class="topbar" aria-label="Global top bar">
+          Jung/eTime
+        </a>
+        <nav aria-label="User"></nav>
+      </div>
+    </header>
+
+    <nav class="toolbar" aria-label="Categories">
+      <a href="/main/daily">일상공유</a>
+      <a href="/main/study">학습공유</a>
+      <a href="/main/qna">Q&amp;A</a>
+      <a href="/main/meal">오늘의 식단</a>
+    </nav>
+
+    <!-- 본문 컨테이너 -->
+    <main class="container" role="main">
+      <div class="row">
+        <h2 class="title">게시글</h2>
+        <a id="backLink" class="back-link" href="/main/daily">← 목록으로</a>
+      </div>
+
+      <!-- 게시글 카드 -->
+      <article class="post post-view" aria-labelledby="postTitle">
+        <h3 id="postTitle"></h3>
+
+        <div class="meta">
+          <div>
+            <div class="meta-left">
+            <strong></strong> 
+            </div>
+            <time datetime="2025-08-19T14:05:00+09:00"></time>
+          </div>
+          <div class="tags" aria-label="태그">
+          </div>
+        </div>
+
+        <div class="divider" role="separator" aria-hidden="true"></div>
+
+        <div class="content">
+          <img
+          />
+          <p>
+        
+          </p>
+        </div>
+
+        <div class="actions">
+          <button id="likeBtn" class="like" type="button" aria-pressed="false">
+            ♥ 좋아요 <span id="likeCnt"></span>
+          </button>
+           <button id="editBtn" type="button" style="display:none">✏️ 수정</button>
+<button id="delBtn"  type="button" style="display:none">🗑️ 삭제</button>
+        </div>
+      </article>
+
+      <!-- 댓글 영역 -->
+      <section class="post comments" aria-labelledby="commentTitle">
+        <h3 id="commentTitle">댓글</h3>
+
+        <div id="commentList">
+          <div class="comment">
+            <div class="comment-meta">
+              <strong></strong>
+              <time datetime="2025-08-19T15:10:00+09:00"></time>
+            </div>
+            <div class="comment-body"></div>
+          </div>
+          <div class="comment">
+            <div class="comment-meta">
+              <strong></strong>
+              <time datetime="2025-08-19T15:16:00+09:00"></time>
+            </div>
+            <div class="comment-body">
+            </div>
+          </div>
+        </div>
+
+        <form id="commentForm" class="comment-form" action="#" method="post">
+          <label class="sr-only" for="commentText">댓글 입력</label>
+          <textarea
+            id="commentText"
+            name="comment"
+            placeholder="댓글을 입력하세요…"
+            required
+          ></textarea>
+          <div style="display: flex; justify-content: flex-end">
+            <button class="btn" type="submit">댓글 등록</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script>
+  // 1) 공통 상태
+  const postId = "{{ post_id }}";
+  let ME_ID = null;
+  let POST  = null;
+
+  // 유틸: 날짜
+  const fmt = (iso) => { try { return new Date(iso).toLocaleString(); } catch { return ""; } };
+
+  // 2) 초기 데이터(post + me) 로드 & 렌더
+  async function init() {
+    try {
+      const [postRes, meRes] = await Promise.all([
+        fetch(`/api/posts/${postId}`),
+        fetch(`/api/me`, { credentials: "include" }).catch(() => null),
+      ]);
+
+      const postData = await postRes.json();
+      if (!postRes.ok || !postData.ok) throw new Error("게시글을 불러올 수 없습니다.");
+      POST = postData.item;
+
+      const meData = meRes && meRes.ok ? await meRes.json() : null;
+      ME_ID = meData?.id || meData?.item?.id || null;
+
+      // 제목/메타/본문
+      document.getElementById("postTitle").textContent = POST.title || "";
+      document.querySelector(".meta").innerHTML =
+        `작성자 <strong>${POST.authorName || "익명"}</strong>
+         <time>${fmt(POST.createdAt)}</time>`;
+
+      document.querySelector(".content").innerHTML =
+        `<p>${POST.content || ""}</p>` +
+        (POST.images && POST.images.length ? `<img src="${POST.images[0]}" alt="첨부 이미지">` : "");
+
+      // 좋아요 상태
+      const likeBtn = document.getElementById("likeBtn");
+      const likeCnt = document.getElementById("likeCnt");
+      likeCnt.textContent = POST.likeCount ?? 0;
+      likeBtn.setAttribute("aria-pressed", POST.liked ? "true" : "false");
+
+      // ← 목록으로 (해당 카테고리로 고정)
+      const back = document.getElementById("backLink");
+      if (back) back.href = `/main/${POST.category || "daily"}`;
+
+      // 작성자만 수정/삭제 노출
+      const $edit = document.getElementById("editBtn");
+      const $del  = document.getElementById("delBtn");
+      const myId = String(ME_ID || "");
+      const authorId = String(POST.authorId || POST.authorUserId || "");
+      if (myId && authorId && myId === authorId) {
+        $edit.style.display = "inline-flex";
+        $del.style.display  = "inline-flex";
+      }
+
+      // 버튼 핸들러 연결
+      setupPostActions();
+      setupLike();
+      setupComments();
+
+      // 댓글 목록 로드
+      loadComments();
+    } catch (e) {
+      console.error(e);
+      alert(e.message || "오류가 발생했습니다.");
+    }
+  }
+
+  // 3) 게시글 수정/삭제
+  function setupPostActions() {
+    const $edit = document.getElementById("editBtn");
+    const $del  = document.getElementById("delBtn");
+
+    $edit?.addEventListener("click", () => {
+      const cat = POST?.category || "daily";
+      location.href = `/${cat}/new?edit=1&postId=${encodeURIComponent(postId)}`;
+    });
+
+    $del?.addEventListener("click", async () => {
+      if (!confirm("정말 삭제하시겠습니까?")) return;
+      try {
+        const res = await fetch(`/api/posts/${postId}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "삭제 실패");
+        alert("삭제되었습니다.");
+        location.href = `/main/${data.category || POST?.category || "daily"}`;
+      } catch (e) {
+        console.error(e);
+        alert(e.message || "삭제 중 오류가 발생했습니다.");
+      }
+    });
+  }
+
+  // 4) 좋아요
+  function setupLike() {
+    const likeBtn = document.getElementById("likeBtn");
+    const likeCnt = document.getElementById("likeCnt");
+    if (!likeBtn || !likeCnt) return;
+
+    likeBtn.addEventListener("click", async () => {
+      if (likeBtn.dataset.loading === "1") return;
+      likeBtn.dataset.loading = "1";
+      try {
+        const res = await fetch(`/api/posts/${postId}/likes`, {
+          method: "POST",
+          credentials: "include",
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "좋아요 처리 실패");
+        likeCnt.textContent = data.item.likeCount ?? 0;
+        likeBtn.setAttribute("aria-pressed", data.item.liked ? "true" : "false");
+      } catch (e) {
+        console.error(e);
+        alert(e.message || "네트워크 오류가 발생했습니다.");
+      } finally {
+        likeBtn.dataset.loading = "0";
+      }
+    });
+  }
+
+  // 5) 댓글
+  function setupComments() {
+    const $form = document.getElementById("commentForm");
+    const $text = document.getElementById("commentText");
+    const $list = document.getElementById("commentList");
+
+    // 댓글 1개 렌더
+    function renderComment(c) {
+      const mine = c.authorId && ME_ID && String(c.authorId) === String(ME_ID);
+      const wrap = document.createElement("div");
+      wrap.className = "comment";
+      wrap.dataset.id = c.id;
+
+      wrap.innerHTML = `
+        <div class="comment-meta">
+          <strong>${c.authorName || "익명"}</strong>
+          <time>${fmt(c.createdAt)}</time>
+          ${mine ? `
+            <span class="c-actions">
+              <button type="button" class="btn c-edit">수정</button>
+              <button type="button" class="btn c-del">삭제</button>
+            </span>` : ``}
+        </div>
+        <div class="comment-body"></div>
+      `;
+      const body = wrap.querySelector(".comment-body");
+      body.textContent = c.content || "";
+
+      if (mine) {
+        const $edit = wrap.querySelector(".c-edit");
+        const $del  = wrap.querySelector(".c-del");
+
+        // 수정
+        $edit.addEventListener("click", () => {
+          if (wrap.dataset.editing === "1") return;
+          wrap.dataset.editing = "1";
+          const original = c.content || "";
+          body.innerHTML = `
+            <textarea class="c-editor">${original.replace(/</g,"&lt;")}</textarea>
+            <div class="c-edit-actions">
+              <button type="button" class="btn c-save">저장</button>
+              <button type="button" class="btn c-cancel">취소</button>
+            </div>
+          `;
+          const $ta = body.querySelector(".c-editor");
+          $ta.focus();
+
+          body.querySelector(".c-cancel").onclick = () => {
+            wrap.dataset.editing = "0";
+            body.textContent = original;
+          };
+
+          body.querySelector(".c-save").onclick = async () => {
+            const next = ($ta.value || "").trim();
+            if (!next) { alert("내용을 입력해주세요."); return; }
+            try {
+              const res = await fetch(`/api/comments/${c.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ content: next }),
+              });
+              const data = await res.json();
+              if (!res.ok || !data.ok) throw new Error(data.error || "수정 실패");
+              c.content = data.item.content;
+              c.updatedAt = data.item.updatedAt;
+              wrap.dataset.editing = "0";
+              body.textContent = c.content;
+            } catch (e) {
+              console.error(e);
+              alert(e.message || "오류가 발생했습니다.");
+            }
+          };
+        });
+
+        // 삭제
+        $del.addEventListener("click", async () => {
+          if (!confirm("댓글을 삭제할까요?")) return;
+          try {
+            const res = await fetch(`/api/comments/${c.id}`, {
+              method: "DELETE",
+              credentials: "include",
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || "삭제 실패");
+            wrap.remove();
+          } catch (e) {
+            console.error(e);
+            alert(e.message || "오류가 발생했습니다.");
+          }
+        });
+      }
+
+      return wrap;
+    }
+
+    // 목록
+    async function loadComments() {
+      try {
+        const res = await fetch(`/api/posts/${postId}/comments`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) return;
+        $list.innerHTML = "";
+        for (const c of data.items) $list.appendChild(renderComment(c));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // 등록
+    $form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const content = ($text.value || "").trim();
+      if (!content) return;
+      try {
+        const res = await fetch(`/api/posts/${postId}/comments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",                 // ★ 세션 유지 필수
+          body: JSON.stringify({ content }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "등록 실패");
+        $list.prepend(renderComment(data.item));
+        $text.value = "";
+        $text.focus();
+      } catch (e) {
+        console.error(e);
+        alert(e.message || "오류가 발생했습니다.");
+      }
+    });
+
+    // 외부에서 접근 가능하도록 노출
+    window.loadComments = loadComments;
+  }
+
+  // 초기화 실행
+  init();
+</script>
+
+  </body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JUNG/E Community</title>
+    <link rel="stylesheet" href="../static/css/login.css" />
+  </head>
+
+  <body>
+    <img src="/static/jungleLogo.png" class="jungleLogo" alt="정글 로고" />
+    <div
+      class="card"
+      role="dialog"
+      aria-labelledby="loginTitle"
+      aria-modal="true"
+    >
+      <h1 id="loginTitle">JUNGLE Community<br />Login</h1>
+
+      <form
+        class="loginContainer"
+        action="/login"
+        method="post"
+        autocomplete="on"
+      >
+        <div class="login-row">
+          <div class="inputs">
+            <input
+              class="input"
+              type="text"
+              id="userId"
+              name="userId"
+              placeholder="아이디"
+              required
+            />
+            <input
+              class="input"
+              type="password"
+              id="userPw"
+              name="userPw"
+              placeholder="비밀번호"
+              required
+            />
+          </div>
+          <button class="btn" type="submit">로그인</button>
+        </div>
+
+        <a href="{{ url_for('register') }}" class="toRegister"
+          >계정이 없으신가요?</a
+        >
+      </form>
+    </div>
+  </body>
+</html>
